@@ -1,0 +1,116 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SafeVault">
+    
+    <title>Safe Vault Pro</title>
+    <style>
+        :root { --bg: #000; --txt: #fff; --card-bg: #1c1c1e; --brd: #2c2c2e; --acc: #007AFF; --nav: rgba(28,28,30,0.8); }
+        body.light { --bg: #f2f2f7; --txt: #000; --card-bg: #fff; --brd: #d1d1d6; --acc: #007AFF; --nav: rgba(242,242,247,0.8); }
+
+        body { 
+            background: var(--bg); color: var(--txt); 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            margin: 0; padding: 20px; transition: 0.3s;
+            padding-top: env(safe-area-inset-top); /* Отступ под челку/островок */
+            user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1 { font-size: 34px; font-weight: 800; margin-bottom: 25px; letter-spacing: -0.5px; }
+        h2 { font-size: 17px; color: var(--acc); margin-bottom: 30px; font-weight: 400; }
+        
+        input {
+            width: 100%; background: var(--card-bg); border: 1px solid var(--brd);
+            padding: 18px; color: var(--txt); font-size: 17px; border-radius: 14px;
+            outline: none; margin-bottom: 15px; box-sizing: border-box;
+            -webkit-appearance: none;
+        }
+
+        .btn {
+            width: 100%; background: var(--acc); color: #fff; border: none;
+            border-radius: 14px; padding: 18px; font-weight: 600; font-size: 17px; cursor: pointer;
+        }
+        body.light .btn { background: #000; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--brd); padding: 16px; border-radius: 16px; margin-bottom: 12px; }
+        .card-label { color: #8e8e93; font-size: 12px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; }
+        .card-pass { color: var(--acc); font-family: 'SF Mono', monospace; display: none; font-size: 20px; font-weight: 700; margin-top: 12px; word-break: break-all; }
+
+        .nav {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: var(--nav); border-top: 0.5px solid var(--brd);
+            display: flex; justify-content: space-around; 
+            padding: 10px 0 calc(10px + env(safe-area-inset-bottom)) 0; /* Отступ под полоску iOS */
+            backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+        }
+        .nav-btn { background: none; border: none; color: #8e8e93; font-size: 10px; font-weight: 600; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+        .nav-btn.on { color: var(--acc); }
+        
+        .del-btn { color: #ff3b30; font-size: 12px; margin-top: 12px; font-weight: 500; cursor: pointer; display: inline-block; }
+    </style>
+</head>
+<body id="body-tag">
+
+    <div id="scr-reg" class="screen">
+        <div style="margin-top: 15vh; text-align: center;">
+            <h1 id="t-reg-title">Create Profile</h1>
+            <input type="text" id="reg-nick" placeholder="Nickname">
+            <input type="password" id="reg-pass" placeholder="Master Password">
+            <button class="btn" onclick="createProfile()" id="t-reg-btn">CREATE</button>
+        </div>
+    </div>
+
+    <div id="scr-auth" class="screen">
+        <div style="margin-top: 20vh; text-align: center;">
+            <h1 id="t-welcome">Vault</h1>
+            <h2 id="display-nick"></h2>
+            <input type="password" id="m-key" placeholder="••••" autofocus>
+            <button class="btn" onclick="unlock()" id="t-login-btn">ENTER</button>
+        </div>
+    </div>
+
+    <div id="scr-list" class="screen">
+        <h1 id="t-title-list">Passwords</h1>
+        <div id="v-list"></div>
+        <div style="height: 120px;"></div>
+    </div>
+
+    <div id="scr-add" class="screen">
+        <h1 id="t-title-add">New Entry</h1>
+        <input type="text" id="in-n" placeholder="">
+        <input type="text" id="in-l" placeholder="">
+        <input type="password" id="in-p" placeholder="">
+        <button class="btn" onclick="save()" id="t-save-btn">SAVE</button>
+    </div>
+
+    <div id="scr-sett" class="screen">
+        <h1 id="t-title-sett">Settings</h1>
+        <div class="card">
+            <div class="card-label">Profile</div>
+            <div id="sett-nick" style="font-size: 20px; font-weight: bold; margin-top:5px;">---</div>
+        </div>
+        <button class="btn" onclick="toggleLang()" id="t-lang-btn">LANGUAGE</button>
+        <button class="btn" onclick="toggleTheme()" id="t-theme-btn">THEME</button>
+    </div>
+
+    <nav class="nav" id="menu" style="display: none;">
+        <button class="nav-btn on" id="b-list" onclick="go('scr-list', this)">СПИСОК</button>
+        <button class="nav-btn" id="b-add" onclick="go('scr-add', this)">ДОДАТИ</button>
+        <button class="nav-btn" id="b-sett" onclick="go('scr-sett', this)">НАСТРОЙКИ</button>
+        <button class="nav-btn" onclick="location.reload()" id="t-lock">ВИХІД</button>
+    </nav>
+
+    <script>
+        // ЛОГИКА ОСТАЕТСЯ ПРЕЖНЕЙ (СОХРАНЕНА ИЗ ПРОШЛОГО ОТВЕТА)
+        const langs = {
+            ru: { welcome: "С возвращением,", login: "ВОЙТИ", list: "СПИСОК", add: "ДОДАТИ", sett: "НАСТРОЙКИ", save: "СОХРАНИТЬ", lock: "ВИХІД", title_list: "Пароли", title_add: "Новый", title_sett: "Настройки", label_n: "Сервис", label_l: "Логин", label_p: "Пароль", del: "УДАЛИТЬ", confirm: "Удалить?", lang_btn: "ЯЗЫК: RU", theme_dark: "ТЕМА: ТЕМНАЯ", theme_light: "ТЕМА: СВЕТЛАЯ", reg_t: "Создать профиль", reg_b: "СОЗДАТЬ" },
+            en: { welcome: "Welcome back,", login: "LOGIN", list: "LIST", add: "ADD", sett: "SETTINGS", save: "SAVE", lock: "EXIT", title_list: "Passwords", title_add: "New Entry", title_sett: "Settings", label_n: "Service", label_l: "Login", label_p: "Password", del: "DELETE", confirm: "Delete?", lang_btn: "LANG: EN", theme_dark: "THEME: DARK", theme_light: "THEME: LIGHT", reg_t: "Create Profile", reg_b:
